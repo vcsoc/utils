@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visual Subnet Calculator</title>
+    <style>
+        :root {
+            --row-height: 25px;
+            --header-row-height: 30px; /* Give header a bit more space */
+            --primary-color: #3b7a57;
+            --border-color: #e0e0e0;
+            --background-color: #f9f9f9;
+            --font-color: #333;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0; background-color: var(--background-color); color: var(--font-color); font-size: 13px;
+        }
+        .container {
+            max-width: 1200px; margin: 20px auto; padding: 20px; background-color: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05); border-radius: 8px;
+        }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .header h1 { margin: 0; font-size: 24px; }
+        .header-icons { display: flex; gap: 15px; font-size: 20px; cursor: pointer; }
+        .info-banner {
+            background-color: #e7f3ff; border: 1px solid #b3d7ff; border-radius: 5px; padding: 15px;
+            margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .info-banner-close { cursor: pointer; font-weight: bold; font-size: 20px; }
+        .input-area { display: flex; gap: 10px; align-items: center; margin-bottom: 20px;}
+        .input-area label { font-weight: 500; }
+        .input-area input { padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 5px; font-size: 14px; }
+        .input-area input[type="text"] { width: 150px; }
+        .input-area input[type="number"] { width: 60px; }
+        .input-area button { padding: 8px 20px; border-radius: 5px; border: none; cursor: pointer; font-size: 14px; font-weight: bold; }
+        .go-button { background-color: var(--primary-color); color: white; }
+        .tools-container { position: relative; }
+        .tools-button { background-color: #6c757d; color: white; }
+        .tools-dropdown {
+            display: none; position: absolute; top: 100%; left: 0; background-color: white;
+            border: 1px solid var(--border-color); border-radius: 5px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            min-width: 160px; list-style: none; padding: 5px 0; margin-top: 5px; z-index: 100;
+        }
+        .tools-dropdown.show { display: block; }
+        .tools-dropdown li { padding: 8px 15px; cursor: pointer; }
+        .tools-dropdown li:hover { background-color: #f5f5f5; }
+        .tools-dropdown li.divider { border-top: 1px solid var(--border-color); margin: 5px 0; padding: 0; }
+        
+        .main-content {
+            /* REMOVED: display: flex and gap are no longer needed */
+            position: relative; /* All children will be positioned relative to this */
+        }
+        .table-container {
+            flex-grow: 1;
+            position: relative;
+            padding-right: 258px; /* ADDED: Creates space for the vis-panel */
+        }
+
+        .subnet-table { width: 100%; border-collapse: collapse; border: 1px solid var(--border-color); }
+        .subnet-table th, .subnet-table td {
+            padding: 2px 10px; text-align: left; border-bottom: 1px solid var(--border-color);
+            box-sizing: border-box; vertical-align: middle;
+        }
+        .subnet-table th { height: var(--header-row-height); background-color: #f5f5f5; font-weight: 600; }
+        .subnet-table td { height: var(--row-height); }
+        .subnet-table tr:last-child td { border-bottom: none; }
+        .subnet-table .note-cell { width: 25%; }
+        .subnet-table .note-cell textarea {
+            width: 100%; height: 25px; border: 1px solid #ccc;
+            border-radius: 3px; padding: 2px 4px; resize: none; vertical-align: middle;
+            box-sizing: border-box; font-size: 12px;
+            scrollbar-width: thin;
+        }
+        .subnet-table tr.highlight td { background-color: #fff8e1; }
+
+        #vis-panel {
+            width: 250px;
+            top: var(--header-row-height); /* CORRECTED: Aligns with header height */
+            flex-shrink: 0;
+            position: absolute; /* Changed to absolute to overlay correctly */
+            right: 0;
+            border: 1px solid var(--border-color);
+            background-color: #fdfdfd;
+        }
+        .vis-block {
+            position: absolute; right: 0;
+            box-sizing: border-box; border: 1px solid rgba(0,0,0,0.2);
+            color: white; font-size: 11px;
+            font-weight: 600; display: flex; align-items: center; justify-content: flex-end;
+            padding-right: 5px;
+            overflow: hidden; cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .vis-block.highlight {
+            transform: scale(1.02);
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            z-index: 100 !important;
+        }
+        .vis-block-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 50; opacity: 0; transition: opacity 0.2s; display: flex;
+            pointer-events: none;
+        }
+        .vis-block:hover .vis-block-overlay { opacity: 1; }
+        .join-handle, .split-handle {
+            width: 50%; height: 100%; pointer-events: all;
+            color: white; text-align: center;
+            font-weight: bold; font-size: 11px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; line-height: 1.1;
+        }
+        .split-handle { background-color: rgba(217, 30, 24, 0.85); }
+        .join-handle { background-color: rgba(28, 184, 65, 0.85); }
+        .disabled { display: none !important; }
+        
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 1000; }
+        .toast { background-color: #333; color: white; padding: 15px 20px; border-radius: 5px; margin-bottom: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); opacity: 0; transition: opacity 0.3s, transform 0.3s; transform: translateX(100%); }
+        .toast.show { opacity: 1; transform: translateX(0); }
+        /* REMOVED: Redundant or conflicting column width styles */
+    </style>
+</head>
+<body>
+    <div id="toast-container"></div>
+    <div class="container">
+        <div class="header">
+            <h1>Visual Subnet Calculator</h1>
+            <div class="header-icons"><span>?</span></div>
+        </div>
+        <div class="info-banner" id="infoBanner">
+            <span>Quickly and easily design network layouts. Split and join subnets, add notes, and collaborate with others.</span>
+            <span class="info-banner-close" onclick="document.getElementById('infoBanner').style.display='none'">&times;</span>
+        </div>
+        <div class="input-area">
+            <label for="networkAddress">Network Address</label>
+            <input type="text" id="networkAddress" value="10.0.0.0">
+            <span>/</span>
+            <label for="networkCidr">Network Size</label>
+            <input type="number" id="networkCidr" value="16" min="0" max="32">
+            <button class="go-button" onclick="generateSubnets()">Go</button>
+            <div class="tools-container">
+                <button class="tools-button" onclick="toggleTools()">Tools &#9662;</button>
+                <ul class="tools-dropdown" id="toolsDropdown">
+                    <li data-mode="standard">Mode - Standard</li>
+                    <li data-mode="aws">Mode - AWS</li>
+                    <li data-mode="azure">Mode - Azure</li>
+                    <li data-mode="oci">Mode - OCI</li>
+                    <li class="divider"></li>
+                    <li>Import / Export</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="table-container">
+                <table class="subnet-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 140px;">Subnet Address</th>
+                            <th style="width: 240px;">Range of Addresses</th>
+                            <th style="width: 240px;">Usable IPs</th>
+                            <th style="width: 80px;">Hosts</th>
+                            <th>Note</th>
+                        </tr>
+                    </thead>
+                    <tbody id="subnetTableBody"></tbody>
+                </table>
+                <div id="vis-panel"></div>
+            </div>
+        </div>
+
+        <div class="footer" style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+            <div>
+                <a href="#" style="color: var(--primary-color); text-decoration: none; margin-right: 15px;">Happy days!</a>
+                <a href="#" style="color: var(--primary-color); text-decoration: none;"></a>
+            </div>
+            <div><a href="#" style="color: var(--primary-color); text-decoration: none;">v0.0.1 (2025-09-22)</a></div>
+        </div>
+    </div>
+
+    <script>
+        let subnets = [];
+        let rootNetwork = {};
+        let currentMode = 'standard';
+
+        const ROW_HEIGHT = 30; // CORRECTED: This now matches the CSS perfectly
+        const COLORS = ['#3498db', '#e74c3c', '#f1c40f', '#2ecc71', '#9b59b6', '#1abc9c', '#e67e22'];
+        const MODES = {
+            'standard': { reserved: 2, firstUsableOffset: 1, name: 'Standard' },
+            'aws':      { reserved: 5, firstUsableOffset: 4, name: 'AWS' },
+            'azure':    { reserved: 5, firstUsableOffset: 4, name: 'Azure' },
+            'oci':      { reserved: 3, firstUsableOffset: 2, name: 'OCI' }
+        };
+
+        function ipToLong(ip) { return ip.split('.').reduce((acc, octet) => (acc << 8) + parseInt(octet, 10), 0) >>> 0; }
+        function longToIP(long) { return `${(long >>> 24)}.${(long >>> 16) & 255}.${(long >>> 8) & 255}.${long & 255}`; }
+
+        function getSubnetDetails(ip, cidr) {
+            const networkLong = ipToLong(ip) & (-1 << (32 - cidr));
+            const broadcastLong = networkLong | ~(-1 << (32 - cidr));
+            const modeDetails = MODES[currentMode];
+            const totalIps = 2 ** (32 - cidr);
+            const hosts = totalIps > modeDetails.reserved ? totalIps - modeDetails.reserved : 0;
+            const usableStart = hosts > 0 ? longToIP(networkLong + modeDetails.firstUsableOffset) : 'N/A';
+            const usableEnd = hosts > 0 ? longToIP(broadcastLong - 1) : 'N/A';
+            return {
+                address: `${longToIP(networkLong)}/${cidr}`, cidr: cidr, startLong: networkLong, endLong: broadcastLong,
+                range: `${longToIP(networkLong)} - ${longToIP(broadcastLong)}`,
+                usable: hosts > 0 ? `${usableStart} - ${usableEnd}` : 'N/A', hosts: hosts, note: "",
+            };
+        }
+
+        function generateSubnets() {
+            const networkAddress = document.getElementById('networkAddress').value.trim();
+            const cidr = parseInt(document.getElementById('networkCidr').value, 10);
+            if (!networkAddress || isNaN(cidr) || cidr < 0 || cidr > 32) return alert("Please enter a valid network address and CIDR (0-32).");
+            rootNetwork = getSubnetDetails(networkAddress, cidr);
+            subnets = [rootNetwork];
+            updateUI();
+        }
+
+        function splitSubnet(index) {
+            const subnetToSplit = subnets[index];
+            if (subnetToSplit.cidr >= 32) return;
+            const newCidr = subnetToSplit.cidr + 1;
+            const newSubnet1 = getSubnetDetails(longToIP(subnetToSplit.startLong), newCidr);
+            const newSubnet2 = getSubnetDetails(longToIP(subnetToSplit.startLong + (2 ** (32 - newCidr))), newCidr);
+            newSubnet1.note = subnetToSplit.note; newSubnet2.note = subnetToSplit.note;
+            subnets.splice(index, 1, newSubnet1, newSubnet2);
+            updateUI();
+        }
+
+        function joinSubnets(index) {
+            if (index === 0) return;
+            const subnet1 = subnets[index - 1]; const subnet2 = subnets[index];
+            if (subnet1.cidr !== subnet2.cidr) return;
+            const newCidr = subnet1.cidr - 1;
+            if (newCidr < rootNetwork.cidr) return;
+            if ((subnet1.startLong & (-1 << (32 - newCidr))) !== subnet1.startLong) {
+                return showToast('Invalid join: These subnets do not form a valid supernet.', 'error');
+            }
+            const newSubnet = getSubnetDetails(longToIP(subnet1.startLong), newCidr);
+            newSubnet.note = subnet1.note || subnet2.note;
+            subnets.splice(index - 1, 2, newSubnet);
+            updateUI();
+        }
+
+        function setMode(mode) {
+            if (!MODES[mode] || mode === currentMode) return;
+            currentMode = mode;
+            document.getElementById('toolsDropdown').classList.remove('show');
+            if (subnets.length > 0) {
+                subnets = subnets.map(oldSubnet => {
+                    const newDetails = getSubnetDetails(oldSubnet.address.split('/')[0], oldSubnet.cidr);
+                    newDetails.note = oldSubnet.note;
+                    return newDetails;
+                });
+                updateUI();
+                showToast(`Mode changed to ${MODES[mode].name}. Host counts updated.`);
+            }
+        }
+        
+        function updateUI() {
+            const tableBody = document.getElementById('subnetTableBody');
+            tableBody.innerHTML = '';
+            if (subnets.length === 0) {
+                renderTreeMap();
+                return;
+            }
+
+            subnets.forEach((subnet, index) => {
+                subnet.index = index;
+                const row = tableBody.insertRow();
+                row.dataset.index = index;
+                row.onmouseover = () => highlightBlock(index);
+                row.onmouseout = () => unhighlightBlock(index);
+                row.innerHTML = `<td>${subnet.address}</td><td>${subnet.range}</td><td>${subnet.usable}</td><td style="text-align: right; padding-right: 15px;">${subnet.hosts}</td><td class="note-cell"><textarea oninput="subnets[${index}].note = this.value">${subnet.note}</textarea></td>`;
+            });
+
+            renderTreeMap();
+        }
+
+        function renderTreeMap() {
+            const visPanel = document.getElementById('vis-panel');
+            visPanel.innerHTML = '';
+            
+            // CORRECTED: Calculate height directly from the number of rows and the constant row height
+            const totalHeight = subnets.length * ROW_HEIGHT;
+            visPanel.style.height = `${totalHeight}px`;
+            if (totalHeight === 0) return;
+
+            const allNodes = buildNodeList();
+            const layout = calculateLayout(allNodes);
+            renderLayout(layout, visPanel);
+        }
+        
+        function buildNodeList() {
+            if (!rootNetwork.address) return [];
+            const nodeMap = {};
+            subnets.forEach(s => nodeMap[s.address] = { ...s });
+
+            subnets.forEach(subnet => {
+                let currentCidr = subnet.cidr - 1;
+                while (currentCidr >= rootNetwork.cidr) {
+                    const mask = -1 << (32 - currentCidr);
+                    const parentIp = longToIP(subnet.startLong & mask);
+                    const parentAddr = `${parentIp}/${currentCidr}`;
+                    if (!nodeMap[parentAddr]) {
+                        nodeMap[parentAddr] = getSubnetDetails(parentIp, currentCidr);
+                    }
+                    currentCidr--;
+                }
+            });
+            return Object.values(nodeMap);
+        }
+
+        function calculateLayout(nodes) {
+            return nodes.map(node => {
+                const childrenInList = subnets.filter(s => s.startLong >= node.startLong && s.endLong <= node.endLong);
+                if (childrenInList.length === 0) return null;
+
+                const firstChildIndex = childrenInList[0].index;
+                const lastChildIndex = childrenInList[childrenInList.length - 1].index;
+
+                // CORRECTED: Calculations now use the reliable ROW_HEIGHT constant
+                const top = firstChildIndex * ROW_HEIGHT;
+                const height = (lastChildIndex - firstChildIndex + 1) * ROW_HEIGHT;
+                const width = Math.max(20, 100 - ((node.cidr - rootNetwork.cidr) * 10));
+
+                return { node, top, height, width: `${width}%` };
+            }).filter(Boolean);
+        }
+
+        function renderLayout(layoutData, container) {
+            layoutData.sort((a, b) => a.node.cidr - b.node.cidr);
+            layoutData.forEach(layout => {
+                const { node, top, width, height } = layout;
+                if (height < 1) return;
+                
+                const block = document.createElement('div');
+                block.className = 'vis-block';
+                block.style.top = `${top}px`;
+                block.style.width = width;
+                block.style.height = `${height}px`;
+                block.style.backgroundColor = COLORS[node.cidr % COLORS.length];
+                block.textContent = `/${node.cidr}`;
+                
+                if (node.index !== undefined) {
+                    block.dataset.index = node.index;
+                    block.onmouseover = () => highlightRow(node.index);
+                    block.onmouseout = () => unhighlightRow(node.index);
+                    
+                    const canJoin = node.index > 0 && subnets[node.index - 1].cidr === node.cidr && 
+                                    (subnets[node.index - 1].startLong & (-1 << (32 - (node.cidr - 1)))) === subnets[node.index - 1].startLong;
+                    const joinTitle = !canJoin ? 'title="Cannot be joined into a valid supernet."' : '';
+                    block.innerHTML += `
+                        <div class="vis-block-overlay">
+                            <div class="split-handle ${node.cidr >= 32 ? 'disabled' : ''}" onclick="event.stopPropagation(); splitSubnet(${node.index})"><span>Split</span><span>/${node.cidr + 1}</span></div>
+                            <div class="join-handle ${!canJoin ? 'disabled' : ''}" ${joinTitle} onclick="event.stopPropagation(); joinSubnets(${node.index})"><span>Join</span><span>/${node.cidr - 1}</span></div>
+                        </div>`;
+                }
+                container.appendChild(block);
+            });
+        }
+
+        function highlightBlock(index) { document.querySelector(`.vis-block[data-index="${index}"]`)?.classList.add('highlight'); }
+        function unhighlightBlock(index) { document.querySelector(`.vis-block[data-index="${index}"]`)?.classList.remove('highlight'); }
+        function highlightRow(index) { document.querySelector(`tr[data-index="${index}"]`)?.classList.add('highlight'); }
+        function unhighlightRow(index) { document.querySelector(`tr[data-index="${index}"]`)?.classList.remove('highlight'); }
+
+        function toggleTools() { document.getElementById('toolsDropdown').classList.toggle('show'); }
+        function showToast(message, type = 'info', duration = 3000) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`; toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.add('show'); }, 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                toast.addEventListener('transitionend', () => toast.remove());
+            }, duration);
+        }
+        window.addEventListener('click', (e) => { if (!e.target.closest('.tools-container')) { document.getElementById('toolsDropdown').classList.remove('show'); } });
+        document.getElementById('toolsDropdown').addEventListener('click', (e) => { if (e.target.matches('li[data-mode]')) { setMode(e.target.dataset.mode); } });
+        window.onload = generateSubnets;
+    </script>
+</body>
+</html>
+
