@@ -29,7 +29,7 @@
             margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;
         }
         .info-banner-close { cursor: pointer; font-weight: bold; font-size: 20px; }
-        .input-area { display: flex; gap: 10px; align-items: center; margin-bottom: 20px;}
+        .input-area { display: flex; gap: 10px; align-items: center; margin-bottom: 10px;}
         .input-area label { font-weight: 500; }
         .input-area input { padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 5px; font-size: 14px; }
         .input-area input[type="text"] { width: 150px; }
@@ -48,14 +48,21 @@
         .tools-dropdown li:hover { background-color: #f5f5f5; }
         .tools-dropdown li.divider { border-top: 1px solid var(--border-color); margin: 5px 0; padding: 0; }
         
-        .main-content {
-            /* REMOVED: display: flex and gap are no longer needed */
-            position: relative; /* All children will be positioned relative to this */
+        /* ADDED: Style for the mode info display */
+        .mode-info-display {
+            background-color: #f5f5f5;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            padding: 8px 12px;
+            margin-bottom: 20px;
+            font-size: 12px;
+            color: #555;
         }
+
+        .main-content { position: relative; }
         .table-container {
-            flex-grow: 1;
             position: relative;
-            padding-right: 258px; /* ADDED: Creates space for the vis-panel */
+            padding-right: 258px;
         }
 
         .subnet-table { width: 100%; border-collapse: collapse; border: 1px solid var(--border-color); }
@@ -71,15 +78,14 @@
             width: 100%; height: 25px; border: 1px solid #ccc;
             border-radius: 3px; padding: 2px 4px; resize: none; vertical-align: middle;
             box-sizing: border-box; font-size: 12px;
-            scrollbar-width: thin;
         }
         .subnet-table tr.highlight td { background-color: #fff8e1; }
 
         #vis-panel {
             width: 250px;
-            top: var(--header-row-height); /* CORRECTED: Aligns with header height */
+            top: var(--header-row-height);
             flex-shrink: 0;
-            position: absolute; /* Changed to absolute to overlay correctly */
+            position: absolute;
             right: 0;
             border: 1px solid var(--border-color);
             background-color: #fdfdfd;
@@ -117,7 +123,23 @@
         #toast-container { position: fixed; top: 20px; right: 20px; z-index: 1000; }
         .toast { background-color: #333; color: white; padding: 15px 20px; border-radius: 5px; margin-bottom: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); opacity: 0; transition: opacity 0.3s, transform 0.3s; transform: translateX(100%); }
         .toast.show { opacity: 1; transform: translateX(0); }
-        /* REMOVED: Redundant or conflicting column width styles */
+        
+        /* ADDED: Styles for Import/Export Modal */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);
+            justify-content: center; align-items: center; z-index: 2000;
+        }
+        .modal-content {
+            background-color: white; padding: 20px; border-radius: 8px;
+            width: 90%; max-width: 600px; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .modal-header h2 { margin: 0; }
+        .modal-close { font-size: 24px; cursor: pointer; border: none; background: none; }
+        .modal-body textarea { width: 100%; height: 120px; resize: vertical; margin-bottom: 10px; }
+        .modal-footer { text-align: right; }
+        .modal-footer button { margin-left: 10px; }
     </style>
 </head>
 <body>
@@ -146,10 +168,13 @@
                     <li data-mode="azure">Mode - Azure</li>
                     <li data-mode="oci">Mode - OCI</li>
                     <li class="divider"></li>
-                    <li>Import / Export</li>
+                    <li onclick="showImportExportModal()">Import / Export</li>
                 </ul>
             </div>
         </div>
+        
+        <!-- ADDED: New element to show current mode rules -->
+        <div id="mode-info-display" class="mode-info-display"></div>
 
         <div class="main-content">
             <div class="table-container">
@@ -178,18 +203,40 @@
         </div>
     </div>
 
+    <!-- ADDED: HTML for Import/Export Modal -->
+    <div id="importExportModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Import / Export Layout</h2>
+                <button class="modal-close" onclick="hideImportExportModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <label for="exportData"><strong>Export Data</strong> (Copy this text)</label>
+                <textarea id="exportData" readonly></textarea>
+                <button onclick="exportData()">Generate Export Data</button>
+                <hr style="margin: 20px 0;">
+                <label for="importData"><strong>Import Data</strong> (Paste data here)</label>
+                <textarea id="importData"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="tools-button" onclick="hideImportExportModal()">Cancel</button>
+                <button class="go-button" onclick="importData()">Import</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         let subnets = [];
         let rootNetwork = {};
         let currentMode = 'standard';
 
-        const ROW_HEIGHT = 30; // CORRECTED: This now matches the CSS perfectly
+        const ROW_HEIGHT = 30;
         const COLORS = ['#3498db', '#e74c3c', '#f1c40f', '#2ecc71', '#9b59b6', '#1abc9c', '#e67e22'];
         const MODES = {
-            'standard': { reserved: 2, firstUsableOffset: 1, name: 'Standard' },
-            'aws':      { reserved: 5, firstUsableOffset: 4, name: 'AWS' },
-            'azure':    { reserved: 5, firstUsableOffset: 4, name: 'Azure' },
-            'oci':      { reserved: 3, firstUsableOffset: 2, name: 'OCI' }
+            'standard': { reserved: 2, firstUsableOffset: 1, name: 'Standard', description: 'Standard networking rules with 2 reserved IPs (network and broadcast addresses).' },
+            'aws':      { reserved: 5, firstUsableOffset: 4, name: 'AWS', description: 'AWS reserves 5 IPs per subnet: network, VPC router, DNS, a future use IP, and broadcast.' },
+            'azure':    { reserved: 5, firstUsableOffset: 4, name: 'Azure', description: 'Azure reserves 5 IPs per subnet for protocol conformance.' },
+            'oci':      { reserved: 3, firstUsableOffset: 2, name: 'OCI', description: 'Oracle Cloud Infrastructure reserves 3 IPs per subnet: network, gateway, and broadcast.' }
         };
 
         function ipToLong(ip) { return ip.split('.').reduce((acc, octet) => (acc << 8) + parseInt(octet, 10), 0) >>> 0; }
@@ -249,6 +296,11 @@
             if (!MODES[mode] || mode === currentMode) return;
             currentMode = mode;
             document.getElementById('toolsDropdown').classList.remove('show');
+            
+            // Update the info display
+            const modeInfo = MODES[currentMode];
+            document.getElementById('mode-info-display').innerHTML = `<strong>${modeInfo.name} Mode:</strong> ${modeInfo.description}`;
+
             if (subnets.length > 0) {
                 subnets = subnets.map(oldSubnet => {
                     const newDetails = getSubnetDetails(oldSubnet.address.split('/')[0], oldSubnet.cidr);
@@ -256,7 +308,7 @@
                     return newDetails;
                 });
                 updateUI();
-                showToast(`Mode changed to ${MODES[mode].name}. Host counts updated.`);
+                showToast(`Mode changed to ${modeInfo.name}. Host counts updated.`);
             }
         }
         
@@ -274,7 +326,7 @@
                 row.dataset.index = index;
                 row.onmouseover = () => highlightBlock(index);
                 row.onmouseout = () => unhighlightBlock(index);
-                row.innerHTML = `<td>${subnet.address}</td><td>${subnet.range}</td><td>${subnet.usable}</td><td style="text-align: right; padding-right: 15px;">${subnet.hosts}</td><td class="note-cell"><textarea oninput="subnets[${index}].note = this.value">${subnet.note}</textarea></td>`;
+                row.innerHTML = `<td>${subnet.address}</td><td>${subnet.range}</td><td>${subnet.usable}</td><td>${subnet.hosts}</td><td class="note-cell"><textarea oninput="subnets[${index}].note = this.value">${subnet.note}</textarea></td>`;
             });
 
             renderTreeMap();
@@ -284,7 +336,6 @@
             const visPanel = document.getElementById('vis-panel');
             visPanel.innerHTML = '';
             
-            // CORRECTED: Calculate height directly from the number of rows and the constant row height
             const totalHeight = subnets.length * ROW_HEIGHT;
             visPanel.style.height = `${totalHeight}px`;
             if (totalHeight === 0) return;
@@ -318,15 +369,11 @@
             return nodes.map(node => {
                 const childrenInList = subnets.filter(s => s.startLong >= node.startLong && s.endLong <= node.endLong);
                 if (childrenInList.length === 0) return null;
-
                 const firstChildIndex = childrenInList[0].index;
                 const lastChildIndex = childrenInList[childrenInList.length - 1].index;
-
-                // CORRECTED: Calculations now use the reliable ROW_HEIGHT constant
                 const top = firstChildIndex * ROW_HEIGHT;
                 const height = (lastChildIndex - firstChildIndex + 1) * ROW_HEIGHT;
                 const width = Math.max(20, 100 - ((node.cidr - rootNetwork.cidr) * 10));
-
                 return { node, top, height, width: `${width}%` };
             }).filter(Boolean);
         }
@@ -362,6 +409,55 @@
                 container.appendChild(block);
             });
         }
+        
+        // --- NEW: Import/Export Functions ---
+        function showImportExportModal() {
+            document.getElementById('importExportModal').style.display = 'flex';
+        }
+        function hideImportExportModal() {
+            document.getElementById('importExportModal').style.display = 'none';
+        }
+        function exportData() {
+            const dataToExport = subnets.map(s => ({ address: s.address, note: s.note }));
+            const jsonString = JSON.stringify({
+                root: rootNetwork.address,
+                mode: currentMode,
+                subnets: dataToExport
+            }, null, 2);
+            document.getElementById('exportData').value = jsonString;
+            showToast('Export data generated.');
+        }
+        function importData() {
+            const jsonString = document.getElementById('importData').value;
+            if (!jsonString) return showToast('Import field is empty.', 'error');
+            try {
+                const data = JSON.parse(jsonString);
+                if (!data.root || !data.subnets || !Array.isArray(data.subnets)) {
+                    throw new Error('Invalid data structure.');
+                }
+                // Set mode first to ensure correct calculations
+                setMode(data.mode || 'standard');
+                
+                // Set root network
+                const [rootIp, rootCidr] = data.root.split('/');
+                rootNetwork = getSubnetDetails(rootIp, parseInt(rootCidr));
+
+                // Re-create subnets list
+                subnets = data.subnets.map(s => {
+                    const [ip, cidr] = s.address.split('/');
+                    const newSubnet = getSubnetDetails(ip, parseInt(cidr));
+                    newSubnet.note = s.note || "";
+                    return newSubnet;
+                });
+
+                updateUI();
+                hideImportExportModal();
+                showToast('Layout imported successfully.');
+
+            } catch(e) {
+                showToast('Import failed. Invalid data format.', 'error');
+            }
+        }
 
         function highlightBlock(index) { document.querySelector(`.vis-block[data-index="${index}"]`)?.classList.add('highlight'); }
         function unhighlightBlock(index) { document.querySelector(`.vis-block[data-index="${index}"]`)?.classList.remove('highlight'); }
@@ -381,8 +477,23 @@
             }, duration);
         }
         window.addEventListener('click', (e) => { if (!e.target.closest('.tools-container')) { document.getElementById('toolsDropdown').classList.remove('show'); } });
-        document.getElementById('toolsDropdown').addEventListener('click', (e) => { if (e.target.matches('li[data-mode]')) { setMode(e.target.dataset.mode); } });
-        window.onload = generateSubnets;
+        document.getElementById('toolsDropdown').addEventListener('click', (e) => {
+            const target = e.target.closest('li');
+            if (target && !target.dataset.mode) { // Handle non-mode list items
+                 if (target.textContent.includes('Import / Export')) {
+                    showImportExportModal();
+                    toggleTools();
+                 }
+            } else if (target && target.dataset.mode) {
+                setMode(target.dataset.mode);
+            }
+        });
+        
+        // Initialize with default mode info
+        window.onload = () => {
+            setMode('standard');
+            generateSubnets();
+        };
     </script>
 </body>
 </html>
