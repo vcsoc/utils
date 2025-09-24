@@ -13,6 +13,14 @@
             --background-color: #f9f9f9;
             --font-color: #333;
         }
+
+        /* Dark theme variables */
+        [data-theme="dark"] {
+            --primary-color: #4a9d6f;
+            --border-color: #404040;
+            --background-color: #1a1a1a;
+            --font-color: #e0e0e0;
+        }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             margin: 0; background-color: var(--background-color); color: var(--font-color); font-size: 13px;
@@ -21,17 +29,42 @@
             max-width: 1200px; margin: 20px auto; padding: 20px; background-color: white;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05); border-radius: 8px;
         }
+        
+        [data-theme="dark"] .container {
+            background-color: #2d2d2d;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
         .header h1 { margin: 0; font-size: 24px; }
         .header-icons { display: flex; gap: 15px; font-size: 20px; cursor: pointer; }
+        
+        .theme-toggle {
+            background: none; border: none; font-size: 20px; cursor: pointer;
+            color: var(--font-color); padding: 5px; border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+        .theme-toggle:hover {
+            background-color: var(--border-color);
+        }
         .info-banner {
             background-color: #e7f3ff; border: 1px solid #b3d7ff; border-radius: 5px; padding: 15px;
             margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;
         }
+        
+        [data-theme="dark"] .info-banner {
+            background-color: #1e3a5f; border-color: #3366a0;
+        }
         .info-banner-close { cursor: pointer; font-weight: bold; font-size: 20px; }
         .input-area { display: flex; gap: 10px; align-items: center; margin-bottom: 10px;}
         .input-area label { font-weight: 500; }
-        .input-area input { padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 5px; font-size: 14px; }
+        .input-area input { 
+            padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 5px; 
+            font-size: 14px; background-color: white; color: var(--font-color);
+        }
+        
+        [data-theme="dark"] .input-area input {
+            background-color: #3d3d3d; border-color: var(--border-color);
+        }
         .input-area input[type="text"] { width: 150px; }
         .input-area input[type="number"] { width: 60px; }
         .input-area button { padding: 8px 20px; border-radius: 5px; border: none; cursor: pointer; font-size: 14px; font-weight: bold; }
@@ -42,10 +75,19 @@
             display: none; position: absolute; top: 100%; left: 0; background-color: white;
             border: 1px solid var(--border-color); border-radius: 5px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
             min-width: 160px; list-style: none; padding: 5px 0; margin-top: 5px; z-index: 100;
+            color: var(--font-color);
         }
         .tools-dropdown.show { display: block; }
         .tools-dropdown li { padding: 8px 15px; cursor: pointer; }
         .tools-dropdown li:hover { background-color: #f5f5f5; }
+        
+        [data-theme="dark"] .tools-dropdown {
+            background-color: #3d3d3d;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        [data-theme="dark"] .tools-dropdown li:hover {
+            background-color: #4d4d4d;
+        }
         .tools-dropdown li.divider { border-top: 1px solid var(--border-color); margin: 5px 0; padding: 0; }
         
         /* ADDED: Style for the mode info display */
@@ -58,6 +100,11 @@
             font-size: 12px;
             color: #555;
         }
+        
+        [data-theme="dark"] .mode-info-display {
+            background-color: #3d3d3d;
+            color: #ccc;
+        }
 
         .main-content { position: relative; }
         .table-container {
@@ -65,21 +112,33 @@
             padding-right: 258px;
         }
 
-        .subnet-table { width: 100%; border-collapse: collapse; border: 1px solid var(--border-color); }
+        .subnet-table { width: 100%; border-collapse: collapse; border: 1px solid var(--border-color); color: var(--font-color); }
         .subnet-table th, .subnet-table td {
             padding: 2px 10px; text-align: left; border-bottom: 1px solid var(--border-color);
             box-sizing: border-box; vertical-align: middle;
         }
         .subnet-table th { height: var(--header-row-height); background-color: #f5f5f5; font-weight: 600; }
+        
+        [data-theme="dark"] .subnet-table th {
+            background-color: #3d3d3d;
+        }
         .subnet-table td { height: var(--row-height); }
         .subnet-table tr:last-child td { border-bottom: none; }
         .subnet-table .note-cell { width: 25%; }
         .subnet-table .note-cell textarea {
             width: 100%; height: 25px; border: 1px solid #ccc;
             border-radius: 3px; padding: 2px 4px; resize: none; vertical-align: middle;
-            box-sizing: border-box; font-size: 12px;
+            box-sizing: border-box; font-size: 12px; background-color: white; color: var(--font-color);
+        }
+        
+        [data-theme="dark"] .subnet-table .note-cell textarea {
+            background-color: #3d3d3d; border-color: #555;
         }
         .subnet-table tr.highlight td { background-color: #fff8e1; }
+        
+        [data-theme="dark"] .subnet-table tr.highlight td {
+            background-color: #4a4a2a;
+        }
 
         #vis-panel {
             width: 250px;
@@ -90,14 +149,21 @@
             border: 1px solid var(--border-color);
             background-color: #fdfdfd;
         }
+        
+        [data-theme="dark"] #vis-panel {
+            background-color: #2a2a2a;
+        }
         .vis-block {
             position: absolute; right: 0;
             box-sizing: border-box; border: 1px solid rgba(0,0,0,0.2);
             color: white; font-size: 11px;
-            font-weight: 600; display: flex; align-items: center; justify-content: flex-end;
-            padding-right: 5px;
-            overflow: hidden; cursor: pointer;
+            font-weight: 600; 
+            cursor: pointer;
             transition: transform 0.15s, box-shadow 0.15s;
+        }
+        
+        [data-theme="dark"] .vis-block {
+            border-color: rgba(255,255,255,0.3);
         }
         .vis-block.highlight {
             transform: scale(1.02);
@@ -133,11 +199,23 @@
         .modal-content {
             background-color: white; padding: 20px; border-radius: 8px;
             width: 90%; max-width: 600px; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            color: var(--font-color);
+        }
+        
+        [data-theme="dark"] .modal-content {
+            background-color: #2d2d2d;
         }
         .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
         .modal-header h2 { margin: 0; }
-        .modal-close { font-size: 24px; cursor: pointer; border: none; background: none; }
-        .modal-body textarea { width: 100%; height: 120px; resize: vertical; margin-bottom: 10px; }
+        .modal-close { font-size: 24px; cursor: pointer; border: none; background: none; color: var(--font-color); }
+        .modal-body textarea { 
+            width: 100%; height: 120px; resize: vertical; margin-bottom: 10px;
+            background-color: white; color: var(--font-color); border: 1px solid var(--border-color);
+        }
+        
+        [data-theme="dark"] .modal-body textarea {
+            background-color: #3d3d3d;
+        }
         .modal-footer { text-align: right; }
         .modal-footer button { margin-left: 10px; }
     </style>
@@ -147,7 +225,12 @@
     <div class="container">
         <div class="header">
             <h1>Visual Subnet Calculator</h1>
-            <div class="header-icons"><span>?</span></div>
+            <div class="header-icons">
+                <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle light/dark theme">
+                    🌙
+                </button>
+                <span>?</span>
+            </div>
         </div>
         <div class="info-banner" id="infoBanner">
             <span>Quickly and easily design network layouts. Split and join subnets, add notes, and collaborate with others.</span>
@@ -229,6 +312,7 @@
         let subnets = [];
         let rootNetwork = {};
         let currentMode = 'standard';
+        let currentTheme = 'light';
 
         const ROW_HEIGHT = 30;
         const COLORS = ['#3498db', '#e74c3c', '#f1c40f', '#2ecc71', '#9b59b6', '#1abc9c', '#e67e22'];
@@ -241,6 +325,22 @@
 
         function ipToLong(ip) { return ip.split('.').reduce((acc, octet) => (acc << 8) + parseInt(octet, 10), 0) >>> 0; }
         function longToIP(long) { return `${(long >>> 24)}.${(long >>> 16) & 255}.${(long >>> 8) & 255}.${long & 255}`; }
+        
+        // Helper function to determine if a color is dark or light
+        function getContrastColor(hexColor) {
+            // Convert hex to RGB
+            const r = parseInt(hexColor.slice(1, 3), 16);
+            const g = parseInt(hexColor.slice(3, 5), 16);
+            const b = parseInt(hexColor.slice(5, 7), 16);
+            
+            // Calculate luminance
+            const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            
+            // Return black for light colors, white for dark colors
+            return luminance > 0.5 ? '#000000' : '#ffffff';
+        }
+        
+
 
         function getSubnetDetails(ip, cidr) {
             const networkLong = ipToLong(ip) & (-1 << (32 - cidr));
@@ -390,22 +490,39 @@
                 block.style.width = width;
                 block.style.height = `${height}px`;
                 block.style.backgroundColor = COLORS[node.cidr % COLORS.length];
+                
+                // Force white text for better visibility - we'll make it work on all backgrounds
+                block.style.color = 'white';
+                block.style.textShadow = 'rgba(0, 0, 0, 0.6) 1px 1px 1px';
+                
+                // Create simple text content first
                 block.textContent = `/${node.cidr}`;
+                block.style.display = 'flex';
+                block.style.alignItems = 'center';
+                block.style.justifyContent = 'flex-start';
+                block.style.paddingLeft = '1px';
+                block.style.fontSize = '12px';
+                block.style.fontWeight = 'bold';
                 
                 if (node.index !== undefined) {
                     block.dataset.index = node.index;
                     block.onmouseover = () => highlightRow(node.index);
                     block.onmouseout = () => unhighlightRow(node.index);
                     
-                    const canJoin = node.index > 0 && subnets[node.index - 1].cidr === node.cidr && 
+                    const canJoin = node.index > 0 && subnets[node.index - 1] && subnets[node.index - 1].cidr === node.cidr && 
                                     (subnets[node.index - 1].startLong & (-1 << (32 - (node.cidr - 1)))) === subnets[node.index - 1].startLong;
                     const joinTitle = !canJoin ? 'title="Cannot be joined into a valid supernet."' : '';
-                    block.innerHTML += `
-                        <div class="vis-block-overlay">
-                            <div class="split-handle ${node.cidr >= 32 ? 'disabled' : ''}" onclick="event.stopPropagation(); splitSubnet(${node.index})"><span>Split</span><span>/${node.cidr + 1}</span></div>
-                            <div class="join-handle ${!canJoin ? 'disabled' : ''}" ${joinTitle} onclick="event.stopPropagation(); joinSubnets(${node.index})"><span>Join</span><span>/${node.cidr - 1}</span></div>
-                        </div>`;
+                    
+                    // Add overlay after setting text content
+                    const overlay = document.createElement('div');
+                    overlay.className = 'vis-block-overlay';
+                    overlay.innerHTML = `
+                        <div class="split-handle ${node.cidr >= 32 ? 'disabled' : ''}" onclick="event.stopPropagation(); splitSubnet(${node.index})"><span>Split</span><span>/${node.cidr + 1}</span></div>
+                        <div class="join-handle ${!canJoin ? 'disabled' : ''}" ${joinTitle} onclick="event.stopPropagation(); joinSubnets(${node.index})"><span>Join</span><span>/${node.cidr - 1}</span></div>
+                    `;
+                    block.appendChild(overlay);
                 }
+                
                 container.appendChild(block);
             });
         }
@@ -476,6 +593,31 @@
                 toast.addEventListener('transitionend', () => toast.remove());
             }, duration);
         }
+        // Theme management functions
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('subnetCalcTheme') || 'light';
+            setTheme(savedTheme);
+        }
+
+        function setTheme(theme) {
+            currentTheme = theme;
+            document.documentElement.setAttribute('data-theme', theme);
+            
+            const themeButton = document.getElementById('themeToggle');
+            if (themeButton) {
+                themeButton.textContent = theme === 'dark' ? '☀️' : '🌙';
+                themeButton.title = `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`;
+            }
+            
+            localStorage.setItem('subnetCalcTheme', theme);
+        }
+
+        function toggleTheme() {
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            setTheme(newTheme);
+            showToast(`Switched to ${newTheme} theme`);
+        }
+
         window.addEventListener('click', (e) => { if (!e.target.closest('.tools-container')) { document.getElementById('toolsDropdown').classList.remove('show'); } });
         document.getElementById('toolsDropdown').addEventListener('click', (e) => {
             const target = e.target.closest('li');
@@ -489,8 +631,9 @@
             }
         });
         
-        // Initialize with default mode info
+        // Initialize with default mode info and theme
         window.onload = () => {
+            initializeTheme();
             setMode('standard');
             generateSubnets();
         };
